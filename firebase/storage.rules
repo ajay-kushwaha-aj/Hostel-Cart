@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// HostelCart — Canonical Default-Deny Firebase Storage Rules
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAllowedAttachmentType() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp)')
+        || request.resource.contentType == 'application/pdf';
+    }
+
+    // Support ticket attachments (max 5 MB, scoped to uploader path)
+    match /support/{ticketId}/{uid}/{fileName} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == uid
+        || request.auth.token.adminRole in ['SUPER_ADMIN', 'ADMIN', 'SUPPORT_AGENT']
+      );
+      allow write: if isAuthenticated()
+        && request.auth.uid == uid
+        && request.resource.size <= 5 * 1024 * 1024
+        && isAllowedAttachmentType();
+    }
+
+    // Optional profile avatars (max 2 MB, images only)
+    match /avatars/{uid}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated()
+        && request.auth.uid == uid
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

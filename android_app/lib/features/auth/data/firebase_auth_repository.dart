@@ -1,0 +1,135 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../domain/auth_models.dart';
+import 'auth_repository.dart';
+
+class FirebaseAuthRepository implements AuthRepository {
+  FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _firestore;
+
+  @override
+  Future<UserProfile> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final credential = await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = credential.user;
+    if (user == null) {
+      throw StateError('Sign-in did not return an authenticated user.');
+    }
+
+    final snapshot = await _firestore.collection('users').doc(user.uid).get();
+    final data = snapshot.data();
+
+    return UserProfile(
+      uid: user.uid,
+      displayName:
+          (data?['displayName'] as String?) ??
+          user.displayName ??
+          email.split('@').first,
+      email: user.email,
+      communityId: data?['communityId'] as String?,
+      communityLabel: data?['communityLabel'] as String?,
+      acceptedTermsVersion:
+          (data?['acceptedTermsVersion'] as String?) ??
+          LegalVersions.termsVersion,
+      acceptedPrivacyVersion:
+          (data?['acceptedPrivacyVersion'] as String?) ??
+          LegalVersions.privacyVersion,
+    );
+  }
+
+  @override
+  Future<UserProfile> registerWithEmail({
+    required String displayName,
+    required String email,
+    required String password,
+    required bool acceptedPolicies,
+    String? communityLabel,
+  }) async {
+    if (!acceptedPolicies) {
+      throw ArgumentError(
+        'You must accept the Terms & Conditions and acknowledge the Privacy Policy.',
+      );
+    }
+
+    final credential = await _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = credential.user;
+    if (user == null) {
+      throw StateError('Registration did not return an authenticated user.');
+    }
+
+    await user.updateDisplayName(displayName.trim());
+    // Send email verification when supported by the configured project.
+    if (!user.emailVerified) {
+      await user.sendEmailVerification();
+    }
+
+    // Note: In production, profile creation and policy consent recording are
+    // performed via the trusted `completeOnboarding` Cloud Function.
+    final now = DateTime.now().toUtc();
+    return UserProfile(
+      uid: user.uid,
+      displayName: displayName.trim(),
+      email: user.email,
+      communityLabel: communityLabel?.trim().isEmpty ?? true
+          ? null
+          : communityLabel!.trim(),
+      acceptedTermsVersion: LegalVersions.termsVersion,
+      acceptedPrivacyVersion: LegalVersions.privacyVersion,
+      policyAcceptedAt: now,
+    );
+  }
+
+  @override
+  Future<UserProfile> updateSafeProfile({
+    required String uid,
+    required String displayName,
+    String? communityLabel,
+  }) async {
+    final trimmedName = displayName.trim();
+    final trimmedCommunity = (communityLabel?.trim().isEmpty ?? true)
+        ? null
+        : communityLabel!.trim();
+
+    // Firestore rules allow owner updates ONLY on safe fields.
+    await _firestore.collection('users').doc(uid).update({
+      'displayName': trimmedName,
+      'communityLabel': trimmedCommunity,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    final current = _auth.currentUser;
+    return UserProfile(
+      uid: uid,
+      displayName: trimmedName,
+      email: current?.email,
+      communityLabel: trimmedCommunity,
+      acceptedTermsVersion: LegalVersions.termsVersion,
+      acceptedPrivacyVersion: LegalVersions.privacyVersion,
+    );
+  }
+
+  @override
+  Future<void> requestAccountDeletion({required String uid}) async {
+    // Re-authentication and data deletion/anonymization are finalized
+    // through the trusted `deleteAccountRequest` Cloud Function (Phase 9/10).
+    throw UnimplementedError(
+      'Account deletion requires Firebase Cloud Functions deployment (Phase 2/9).',
+    );
+  }
+
+  @override
+  Future<void> signOut() => _auth.signOut();
+}

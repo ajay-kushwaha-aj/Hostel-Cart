@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "dev": "hostelcart-dev",
+    "staging": "hostelcart-staging",
+    "prod": "hostelcart-prod"
+  }
+}

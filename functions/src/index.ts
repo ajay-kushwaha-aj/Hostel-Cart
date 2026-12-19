@@ -1,55 +1,57 @@
-import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 
 admin.initializeApp();
 const db = admin.firestore();
 
 /**
- * Validates hostel invite code and joins user to the hostel
+ * Legacy helper: Validates hostel invite code and joins user to the hostel.
  */
-export const joinHostelWithCode = functions.https.onCall(async (data, context) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError(
+export const joinHostelWithCode = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError(
       'unauthenticated',
-      'User must be authenticated to join a hostel.'
+      'User must be authenticated to join a hostel.',
     );
   }
 
-  const { inviteCode } = data;
+  const inviteCode = request.data?.inviteCode;
   if (!inviteCode || typeof inviteCode !== 'string') {
-    throw new functions.https.HttpsError('invalid-argument', 'Valid invite code required.');
+    throw new HttpsError('invalid-argument', 'Valid invite code required.');
   }
 
   const cleanCode = inviteCode.trim().toUpperCase();
 
-  // In pilot mode, check default hostel code
   if (cleanCode === 'HOSTEL2026') {
-    const userId = context.auth.uid;
+    const userId = request.auth.uid;
     const hostelId = 'HOSTEL_PILOT_01';
 
     await db.collection('users').doc(userId).set(
       {
-        hostelId: hostelId,
-        role: 'student',
+        hostelId,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       },
-      { merge: true }
+      { merge: true },
     );
 
-    return { success: true, hostelId, message: 'Joined Pilot Boys Hostel successfully!' };
+    return {
+      success: true,
+      hostelId,
+      message: 'Joined Pilot Boys Hostel successfully!',
+    };
   }
 
-  throw new functions.https.HttpsError('not-found', 'Invalid hostel invite code.');
+  throw new HttpsError('not-found', 'Invalid hostel invite code.');
 });
 
 /**
- * Cloud Function to safely recalculate group subtotal and threshold state on the backend
- * whenever an item is added, updated, or removed in an order.
+ * Recalculates group subtotal and derived state on item writes (integer paise).
  */
-export const onOrderItemWritten = functions.firestore
-  .document('orders/{orderId}/items/{itemId}')
-  .onWrite(async (change, context) => {
-    const { orderId } = context.params;
+export const onOrderItemWritten = onDocumentWritten(
+  'orders/{orderId}/items/{itemId}',
+  async (event) => {
+    const orderId = event.params.orderId;
     const orderRef = db.collection('orders').doc(orderId);
 
     return db.runTransaction(async (transaction) => {
@@ -59,14 +61,12 @@ export const onOrderItemWritten = functions.firestore
       }
 
       const orderData = orderDoc.data()!;
-      // Terminal states cannot be altered
       if (['COMPLETED', 'CANCELLED', 'EXPIRED'].includes(orderData.status)) {
         return;
       }
 
-      // Fetch all active items for this order
       const itemsSnapshot = await transaction.get(
-        orderRef.collection('items').where('isActive', '==', true)
+        orderRef.collection('items').where('isActive', '==', true),
       );
 
       let groupSubtotalPaise = 0;
@@ -80,16 +80,28 @@ export const onOrderItemWritten = functions.firestore
       const minimumAmountPaise = orderData.minimumAmountPaise || 0;
       let newStatus = orderData.status;
 
-      // If order is currently OPEN or THRESHOLD_REACHED, dynamically derive state
       if (orderData.status === 'OPEN' || orderData.status === 'THRESHOLD_REACHED') {
-        newStatus = groupSubtotalPaise >= minimumAmountPaise ? 'THRESHOLD_REACHED' : 'OPEN';
+        newStatus =
+          groupSubtotalPaise >= minimumAmountPaise
+            ? 'THRESHOLD_REACHED'
+            : 'OPEN';
       }
 
       transaction.update(orderRef, {
-        groupItemSubtotalPaise,
+        groupItemSubtotalPaise: groupSubtotalPaise,
         status: newStatus,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     });
-  });
+  },
+);
 
+export { healthCheck } from './health/healthCheck';
+export { allocateCharges } from './shared/costSplitting';
+export {
+  ALLOWED_RETAILER_HOSTS,
+  PRIVACY_SAFE_TEMPLATES,
+  assertPositiveIntegerPaise,
+  isAllowedRetailerHttpsUrl,
+  verifyAdminRole,
+} from './shared/validation';

@@ -1,0 +1,157 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/register_screen.dart';
+import '../../features/cart_items/domain/cart_item_models.dart';
+import '../../features/cart_items/presentation/add_edit_item_screen.dart';
+import '../../features/checkout/presentation/checkout_screen.dart';
+import '../../features/cost_splitting/presentation/charge_split_screen.dart';
+import '../../features/group_orders/presentation/create_group_screen.dart';
+import '../../features/group_orders/presentation/group_detail_screen.dart';
+import '../../features/group_orders/presentation/groups_screen.dart';
+import '../../features/group_orders/presentation/join_group_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/order_history/presentation/my_orders_screen.dart';
+import '../../features/privacy/presentation/privacy_settings_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/support/presentation/raise_complaint_screen.dart';
+import '../../features/support/presentation/support_screen.dart';
+import '../../features/support/presentation/ticket_detail_screen.dart';
+import '../../shared/widgets/app_shell.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+GoRouter createAppRouter() {
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    initialLocation: '/home',
+    routes: [
+      GoRoute(
+        path: '/onboarding',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/login',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/register',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/groups/create',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CreateGroupScreen(),
+      ),
+      GoRoute(
+        path: '/groups/join',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const JoinGroupScreen(),
+      ),
+      GoRoute(
+        path: '/groups/:groupId',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            GroupDetailScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/items/add',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            AddEditItemScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/items/edit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => AddEditItemScreen(
+          groupId: state.pathParameters['groupId']!,
+          existingItem: state.extra as CartItem?,
+        ),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/privacy',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            PrivacySettingsScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/split',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            ChargeSplitScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      GoRoute(
+        path: '/groups/:groupId/checkout',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            CheckoutScreen(groupId: state.pathParameters['groupId']!),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/orders',
+                builder: (context, state) => const MyOrdersScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/groups',
+                builder: (context, state) => const GroupsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/notifications',
+                builder: (context, state) => const NotificationsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/profile',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/support',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SupportScreen(),
+      ),
+      GoRoute(
+        path: '/support/new',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const RaiseComplaintScreen(),
+      ),
+      GoRoute(
+        path: '/support/:ticketId',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            TicketDetailScreen(ticketId: state.pathParameters['ticketId']!),
+      ),
+    ],
+  );
+}

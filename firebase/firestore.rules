@@ -1,0 +1,268 @@
+rules_version = '2';
+
+// HostelCart — Canonical Default-Deny Firestore Security Rules
+// Source of Truth: docs/SECURITY_MODEL.md & docs/FIRESTORE_SCHEMA.md
+// DO NOT deploy to production without passing all Firebase Emulator negative tests.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------
+    // Helper Functions
+    // ------------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function adminDoc(uid) {
+      return get(/databases/$(database)/documents/adminUsers/$(uid));
+    }
+
+    // Trusted admin authorization: requires BOTH Firebase Auth custom claim
+    // (assigned only by privileged Admin SDK) AND active adminUsers allowlist.
+    // Never trusts a client-writable isAdmin or users.role field.
+    function hasAdminRole(allowedRoles) {
+      return isAuthenticated()
+        && request.auth.token.adminRole in allowedRoles
+        && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+        && adminDoc(request.auth.uid).data.active == true
+        && adminDoc(request.auth.uid).data.role == request.auth.token.adminRole;
+    }
+
+    function isSuperAdmin() {
+      return hasAdminRole(['SUPER_ADMIN']);
+    }
+
+    function isAdminOrSuper() {
+      return hasAdminRole(['SUPER_ADMIN', 'ADMIN']);
+    }
+
+    function isSupportOrAdmin() {
+      return hasAdminRole(['SUPER_ADMIN', 'ADMIN', 'SUPPORT_AGENT']);
+    }
+
+    function isModeratorOrAdmin() {
+      return hasAdminRole(['SUPER_ADMIN', 'ADMIN', 'MODERATOR']);
+    }
+
+    function isActiveMember(groupId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/groupOrders/$(groupId)/participants/$(request.auth.uid))
+        && get(/databases/$(database)/documents/groupOrders/$(groupId)/participants/$(request.auth.uid)).data.membershipStatus == 'ACTIVE';
+    }
+
+    function isGroupCoordinatorInCheckout(groupId) {
+      let groupData = get(/databases/$(database)/documents/groupOrders/$(groupId)).data;
+      return isAuthenticated()
+        && groupData.checkoutCoordinatorUid == request.auth.uid
+        && groupData.status in [
+          'AWAITING_CONSENTS',
+          'READY_FOR_CHECKOUT',
+          'CHECKOUT_IN_PROGRESS',
+          'PLACED',
+          'RECONCILIATION_REQUIRED'
+        ];
+    }
+
+    function hasValidCoordinatorConsent(groupId, ownerUid) {
+      let consentId = ownerUid + '_' + request.auth.uid;
+      return exists(/databases/$(database)/documents/groupOrders/$(groupId)/consents/$(consentId))
+        && get(/databases/$(database)/documents/groupOrders/$(groupId)/consents/$(consentId)).data.status == 'GRANTED'
+        && get(/databases/$(database)/documents/groupOrders/$(groupId)/consents/$(consentId)).data.groupId == groupId
+        && get(/databases/$(database)/documents/groupOrders/$(groupId)/consents/$(consentId)).data.ownerUid == ownerUid
+        && get(/databases/$(database)/documents/groupOrders/$(groupId)/consents/$(consentId)).data.coordinatorUid == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Users Collection
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isOwner(uid)
+        || hasAdminRole(['SUPER_ADMIN', 'ADMIN', 'SUPPORT_AGENT', 'MODERATOR']);
+
+      // Profile creation, policy acceptance, status & deletions go via Cloud Functions.
+      allow create, delete: if false;
+
+      // Owner may update only non-privileged safe profile fields.
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'photoUrl', 'communityLabel', 'notificationPrefs', 'updatedAt']);
+    }
+
+    // ------------------------------------------------------------------
+    // Communities
+    // ------------------------------------------------------------------
+    match /communities/{communityId} {
+      allow read: if isAuthenticated() && resource.data.status == 'ACTIVE'
+        || isAdminOrSuper()
+        || hasAdminRole(['SUPPORT_AGENT', 'MODERATOR', 'ANALYST']);
+      allow write: if false; // Cloud Functions only
+    }
+
+    // ------------------------------------------------------------------
+    // Group Orders & Subcollections (Private Cart Mode Enforced Here)
+    // ------------------------------------------------------------------
+    match /groupOrders/{groupId} {
+      allow read: if isActiveMember(groupId)
+        || hasAdminRole(['SUPER_ADMIN', 'ADMIN', 'ANALYST']);
+      allow write: if false; // Cloud Functions only (no client-supplied totals/states)
+
+      match /participants/{uid} {
+        allow read: if isActiveMember(groupId) || isAdminOrSuper();
+        allow write: if false; // Cloud Functions only
+      }
+
+      match /publicContributions/{uid} {
+        allow read: if isActiveMember(groupId) || isAdminOrSuper();
+        allow write: if false; // Cloud Functions only
+      }
+
+      // STRICT PRIVATE CART ISOLATION:
+      // Readable ONLY by the item owner, OR by the assigned checkout coordinator
+      // with an active GRANTED order-specific consent in a checkout state.
+      // Group creator, other participants, and routine admins/support are DENIED.
+      match /privateItems/{itemId} {
+        allow read: if isAuthenticated() && (
+          resource.data.ownerUid == request.auth.uid
+          || (
+            isGroupCoordinatorInCheckout(groupId)
+            && hasValidCoordinatorConsent(groupId, resource.data.ownerUid)
+          )
+        );
+        allow write: if false; // Cloud Functions only
+      }
+
+      match /consents/{consentId} {
+        allow read: if isAuthenticated() && (
+          resource.data.ownerUid == request.auth.uid
+          || resource.data.coordinatorUid == request.auth.uid
+          || isSuperAdmin()
+        );
+        allow write: if false; // Cloud Functions only
+      }
+
+      match /events/{eventId} {
+        allow read: if isActiveMember(groupId) || isAdminOrSuper();
+        allow write: if false; // Cloud Functions only
+      }
+
+      match /paymentRecords/{recordId} {
+        allow read: if isActiveMember(groupId) || isAdminOrSuper();
+        allow write: if false; // Cloud Functions only
+      }
+
+      match /reconciliations/{reconciliationId} {
+        allow read: if isActiveMember(groupId) || isAdminOrSuper();
+        allow write: if false; // Cloud Functions only
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Invite Tokens (Server-only resolution to prevent enumeration)
+    // ------------------------------------------------------------------
+    match /inviteTokens/{tokenHash} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Notifications
+    // ------------------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.recipientUid == request.auth.uid;
+      allow update: if isAuthenticated()
+        && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow create, delete: if false; // Cloud Functions only
+    }
+
+    // ------------------------------------------------------------------
+    // Support Tickets & Conversations
+    // ------------------------------------------------------------------
+    match /supportTickets/{ticketId} {
+      allow read: if isAuthenticated() && (
+        resource.data.createdByUid == request.auth.uid
+        || isAdminOrSuper()
+        || (
+          hasAdminRole(['SUPPORT_AGENT'])
+          && resource.data.assignedToUid == request.auth.uid
+        )
+      );
+      allow write: if false; // Cloud Functions only (prevents client altering priority/status)
+
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && (
+          (
+            get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.createdByUid == request.auth.uid
+            && resource.data.isInternal == false
+          )
+          || isAdminOrSuper()
+          || (
+            hasAdminRole(['SUPPORT_AGENT'])
+            && get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.assignedToUid == request.auth.uid
+          )
+        );
+        allow write: if false; // Cloud Functions only
+      }
+
+      match /auditEvents/{eventId} {
+        allow read: if isSupportOrAdmin();
+        allow write: if false; // Cloud Functions only (append-only)
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Abuse Reports
+    // ------------------------------------------------------------------
+    match /reports/{reportId} {
+      allow read: if isAuthenticated()
+        && (resource.data.reporterUid == request.auth.uid || isModeratorOrAdmin());
+      allow write: if false; // Cloud Functions only
+    }
+
+    // ------------------------------------------------------------------
+    // Platform Config & Legal Documents
+    // ------------------------------------------------------------------
+    match /platformConfigs/{platformId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Cloud Functions only
+    }
+
+    match /legalDocuments/{documentVersion} {
+      allow read: if resource.data.status == 'PUBLISHED' || isAdminOrSuper();
+      allow write: if false; // Cloud Functions only
+    }
+
+    // ------------------------------------------------------------------
+    // Admin Allowlist & Append-Only Audit Logs
+    // ------------------------------------------------------------------
+    match /adminUsers/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+      allow write: if false; // Trusted Admin SDK / SUPER_ADMIN Cloud Function only
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow read: if hasAdminRole(['SUPER_ADMIN', 'ADMIN', 'ANALYST']);
+      allow write: if false; // Cloud Functions only (append-only)
+    }
+
+    // ------------------------------------------------------------------
+    // Internal Server-Only Collections & Default Deny Fallback
+    // ------------------------------------------------------------------
+    match /idempotencyKeys/{keyId} {
+      allow read, write: if false;
+    }
+
+    match /rateLimits/{bucketId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

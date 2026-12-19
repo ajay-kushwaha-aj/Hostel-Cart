@@ -44,3 +44,18 @@ hostelcart.tsx
 .firebase/
 functions/lib/
 functions/node_modules/
+
+# Secrets & signing keys (never commit)
+*.jks
+*.keystore
+key.properties
+*service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# Flutter / Android
+android_app/.dart_tool/
+android_app/build/
+android_app/.flutter-plugins*
+android_app/android/.gradle/
+android_app/android/local.properties
