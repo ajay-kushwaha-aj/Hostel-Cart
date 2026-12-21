@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../firebase_options.dart';
 import 'app_config.dart';
 
 class FirebaseBootstrapResult {
@@ -28,7 +29,9 @@ abstract final class FirebaseBootstrap {
 
   static Future<FirebaseBootstrapResult> initialize(AppConfig config) async {
     try {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
 
       if (config.useEmulators) {
         await FirebaseAuth.instance.useAuthEmulator(_emulatorHost, 9099);
@@ -36,11 +39,16 @@ abstract final class FirebaseBootstrap {
       }
 
       // App Check starts in debug/monitor mode for dev/staging and Play Integrity for prod.
-      await FirebaseAppCheck.instance.activate(
-        providerAndroid: config.environment == AppEnvironment.prod
-            ? const AndroidPlayIntegrityProvider()
-            : const AndroidDebugProvider(),
-      );
+      // Wrapped separately so missing debug-token registration never blocks auth/Firestore in dev.
+      try {
+        await FirebaseAppCheck.instance.activate(
+          providerAndroid: config.environment == AppEnvironment.prod
+              ? const AndroidPlayIntegrityProvider()
+              : const AndroidDebugProvider(),
+        );
+      } catch (appCheckError) {
+        debugPrint('App Check activation skipped: $appCheckError');
+      }
 
       return FirebaseBootstrapResult(
         initialized: true,

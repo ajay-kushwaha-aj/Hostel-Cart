@@ -84,6 +84,33 @@ class GroupParticipant {
       isActive: isActive ?? this.isActive,
     );
   }
+
+  Map<String, dynamic> toMap() => {
+    'uid': uid,
+    'displayName': displayName,
+    'role': role.name,
+    'hideProductsFromParticipants': hideProductsFromParticipants,
+    'contributionAmountPaise': contributionAmountPaise,
+    'isActive': isActive,
+  };
+
+  factory GroupParticipant.fromMap(Map<String, dynamic> map) {
+    final roleName = map['role'] as String? ?? 'participant';
+    final role = ParticipantRole.values.firstWhere(
+      (r) => r.name == roleName,
+      orElse: () => ParticipantRole.participant,
+    );
+    return GroupParticipant(
+      uid: map['uid'] as String? ?? '',
+      displayName: map['displayName'] as String? ?? 'Member',
+      role: role,
+      hideProductsFromParticipants:
+          map['hideProductsFromParticipants'] as bool? ?? false,
+      contributionAmountPaise:
+          (map['contributionAmountPaise'] as num?)?.toInt() ?? 0,
+      isActive: map['isActive'] as bool? ?? true,
+    );
+  }
 }
 
 class GroupInvite {
@@ -102,6 +129,26 @@ class GroupInvite {
   final bool isRevoked;
 
   bool isExpiredAt(DateTime now) => now.isAfter(expiresAt);
+
+  Map<String, dynamic> toMap() => {
+    'token': token,
+    'tokenHash': tokenHash,
+    'groupId': groupId,
+    'expiresAt': expiresAt.toUtc().toIso8601String(),
+    'isRevoked': isRevoked,
+  };
+
+  factory GroupInvite.fromMap(Map<String, dynamic> map) {
+    return GroupInvite(
+      token: map['token'] as String? ?? '',
+      tokenHash: map['tokenHash'] as String? ?? '',
+      groupId: map['groupId'] as String? ?? '',
+      expiresAt:
+          DateTime.tryParse(map['expiresAt'] as String? ?? '')?.toUtc() ??
+          DateTime.now().toUtc().add(const Duration(hours: 24)),
+      isRevoked: map['isRevoked'] as bool? ?? false,
+    );
+  }
 }
 
 class GroupOrder {
@@ -185,6 +232,78 @@ class GroupOrder {
       activeInvite: clearInvite ? null : (activeInvite ?? this.activeInvite),
       createdAt: createdAt,
       expiresAt: expiresAt,
+    );
+  }
+
+  /// Public-safe Firestore document representation (zero private cart items).
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'title': title,
+    'creatorUid': creatorUid,
+    'platform': platform.id,
+    'targetAmountPaise': targetAmountPaise,
+    'combinedSubtotalPaise': combinedSubtotalPaise,
+    'sharedChargesPaise': sharedChargesPaise,
+    'status': status.wireValue,
+    'splitMethod': splitMethod.wireValue,
+    'areaLabel': areaLabel,
+    'checkoutCoordinatorUid': checkoutCoordinatorUid,
+    'participantLimit': participantLimit,
+    'participants': participants.map((p) => p.toMap()).toList(),
+    'participantUids': participants.map((p) => p.uid).toSet().toList(),
+    'activeInvite': activeInvite?.toMap(),
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'expiresAt': expiresAt.toUtc().toIso8601String(),
+  };
+
+  factory GroupOrder.fromMap(Map<String, dynamic> map) {
+    final platformId = map['platform'] as String? ?? 'other';
+    final platform = RetailerPlatform.values.firstWhere(
+      (p) => p.id == platformId,
+      orElse: () => RetailerPlatform.other,
+    );
+    final statusWire = map['status'] as String? ?? 'OPEN';
+    final status = GroupStatus.values.firstWhere(
+      (s) => s.wireValue == statusWire,
+      orElse: () => GroupStatus.open,
+    );
+    final splitWire = map['splitMethod'] as String? ?? 'PROPORTIONAL';
+    final splitMethod = SplitMethod.values.firstWhere(
+      (m) => m.wireValue == splitWire,
+      orElse: () => SplitMethod.proportional,
+    );
+    final rawParticipants = map['participants'] as List<dynamic>? ?? const [];
+    final participants = rawParticipants
+        .whereType<Map<dynamic, dynamic>>()
+        .map((p) => GroupParticipant.fromMap(Map<String, dynamic>.from(p)))
+        .toList();
+    final rawInvite = map['activeInvite'];
+    final invite = rawInvite is Map<dynamic, dynamic>
+        ? GroupInvite.fromMap(Map<String, dynamic>.from(rawInvite))
+        : null;
+
+    return GroupOrder(
+      id: map['id'] as String? ?? '',
+      title: map['title'] as String? ?? 'Group Order',
+      creatorUid: map['creatorUid'] as String? ?? '',
+      platform: platform,
+      targetAmountPaise: (map['targetAmountPaise'] as num?)?.toInt() ?? 19900,
+      combinedSubtotalPaise:
+          (map['combinedSubtotalPaise'] as num?)?.toInt() ?? 0,
+      sharedChargesPaise: (map['sharedChargesPaise'] as num?)?.toInt() ?? 0,
+      status: status,
+      splitMethod: splitMethod,
+      areaLabel: map['areaLabel'] as String?,
+      checkoutCoordinatorUid: map['checkoutCoordinatorUid'] as String?,
+      participantLimit: (map['participantLimit'] as num?)?.toInt() ?? 15,
+      participants: participants,
+      activeInvite: invite,
+      createdAt:
+          DateTime.tryParse(map['createdAt'] as String? ?? '')?.toUtc() ??
+          DateTime.now().toUtc(),
+      expiresAt:
+          DateTime.tryParse(map['expiresAt'] as String? ?? '')?.toUtc() ??
+          DateTime.now().toUtc().add(const Duration(hours: 24)),
     );
   }
 }

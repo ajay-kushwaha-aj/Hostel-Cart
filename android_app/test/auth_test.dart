@@ -165,7 +165,10 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(child: MaterialApp(home: LoginScreen())),
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+      final signInBtn = find.widgetWithText(FilledButton, 'Sign In');
+      await tester.ensureVisible(signInBtn);
+      await tester.pump();
+      await tester.tap(signInBtn);
       await tester.pump();
       expect(find.text('Email address is required.'), findsOneWidget);
       expect(
@@ -181,7 +184,68 @@ void main() {
         const ProviderScope(child: MaterialApp(home: RegisterScreen())),
       );
       expect(find.text('Create Account'), findsWidgets);
-      expect(find.byType(CheckboxListTile), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNWidgets(2));
+    });
+
+    test('maps configuration-not-found error to actionable message', () async {
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(_ConfigMissingAuthRepo()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final ok = await container
+          .read(authControllerProvider.notifier)
+          .register(
+            displayName: 'Ajay',
+            email: 'ajay@campus.edu',
+            password: 'StrongPass123',
+            acceptedPolicies: true,
+          );
+      expect(ok, isFalse);
+      expect(
+        container.read(authControllerProvider).errorMessage,
+        contains('Firebase Console'),
+      );
     });
   });
+}
+
+class _ConfigMissingAuthRepo implements AuthRepository {
+  @override
+  Future<UserProfile> registerWithEmail({
+    required String displayName,
+    required String email,
+    required String password,
+    required bool acceptedPolicies,
+    String? communityLabel,
+  }) async {
+    throw Exception(
+      'firebase_auth/unknown An internal error has occurred. Configuration not found.',
+    );
+  }
+
+  @override
+  Future<void> requestAccountDeletion({required String uid}) async {}
+
+  @override
+  Future<UserProfile> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    throw Exception('Configuration not found');
+  }
+
+  @override
+  Future<void> signOut() async {}
+
+  @override
+  Future<UserProfile> updateSafeProfile({
+    required String uid,
+    required String displayName,
+    String? communityLabel,
+  }) async {
+    throw UnimplementedError();
+  }
 }

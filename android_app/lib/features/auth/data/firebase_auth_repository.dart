@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -26,8 +28,18 @@ class FirebaseAuthRepository implements AuthRepository {
       throw StateError('Sign-in did not return an authenticated user.');
     }
 
-    final snapshot = await _firestore.collection('users').doc(user.uid).get();
-    final data = snapshot.data();
+    Map<String, dynamic>? data;
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .get(const GetOptions(source: Source.serverAndCache));
+      data = snapshot.data();
+    } on FirebaseException {
+      // Gracefully fall back to FirebaseAuth user fields when Firestore is
+      // temporarily offline, not yet created in Console, or rules deny read.
+      data = null;
+    }
 
     return UserProfile(
       uid: user.uid,
@@ -103,14 +115,36 @@ class FirebaseAuthRepository implements AuthRepository {
         ? null
         : communityLabel!.trim();
 
-    // Firestore rules allow owner updates ONLY on safe fields.
-    await _firestore.collection('users').doc(uid).update({
-      'displayName': trimmedName,
-      'communityLabel': trimmedCommunity,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
     final current = _auth.currentUser;
+    if (current != null && current.uid == uid) {
+      try {
+        await current
+            .updateDisplayName(trimmedName)
+            .timeout(const Duration(seconds: 5));
+      } catch (_) {
+        // Best-effort FirebaseAuth profile sync; never block UI indefinitely.
+      }
+    }
+
+    // Firestore rules allow owner updates ONLY on safe fields.
+    // Use set(merge: true) + timeout so a missing user doc or offline client
+    // never leaves the Save button spinning forever.
+    try {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .set({
+            'displayName': trimmedName,
+            'communityLabel': trimmedCommunity,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      // Queued locally / offline; return updated profile so UI settles cleanly.
+    } on FirebaseException {
+      // Firestore unavailable or rules deny; return updated profile cleanly.
+    }
+
     return UserProfile(
       uid: uid,
       displayName: trimmedName,

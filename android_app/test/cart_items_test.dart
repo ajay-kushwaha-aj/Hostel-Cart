@@ -31,6 +31,52 @@ void main() {
         isNotNull,
       );
     });
+
+    test(
+      'extracts readable product name from retailer URL slugs without scraping',
+      () {
+        expect(
+          CartValidators.extractProductNameFromUrl(
+            'https://blinkit.com/prn/amul-taaza-toned-fresh-milk/prid/19512',
+          ),
+          'Amul Taaza Toned Fresh Milk',
+        );
+        expect(
+          CartValidators.extractProductNameFromUrl(
+            'https://www.zeptonow.com/pn/britannia-brown-bread/pvid/a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+          ),
+          'Britannia Brown Bread',
+        );
+        expect(
+          CartValidators.extractProductNameFromUrl(
+            'Check this out on Blinkit! https://blinkit.com/prn/maggi_masala_noodles/prid/42?utm_source=share.',
+          ),
+          'Maggi Masala Noodles',
+        );
+        expect(
+          CartValidators.extractProductNameFromUrl(
+            'https://www.amazon.in/Tata-Salt-Vacuum-Evaporated/dp/B07575L76H?th=1',
+          ),
+          'Tata Salt Vacuum Evaporated',
+        );
+        expect(
+          CartValidators.extractProductNameFromUrl(
+            'https://evil.example.com/prn/fake-product/123',
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test('extractFirstUrl pulls clean HTTPS URL from mixed share text', () {
+      expect(
+        CartValidators.extractFirstUrl(
+          'Buy now: https://www.zeptonow.com/pn/amul-butter/pvid/1234, limited stock!',
+        ),
+        'https://www.zeptonow.com/pn/amul-butter/pvid/1234',
+      );
+      expect(CartValidators.extractFirstUrl('no link here'), isNull);
+    });
   });
 
   group('InMemoryCartRepository', () {

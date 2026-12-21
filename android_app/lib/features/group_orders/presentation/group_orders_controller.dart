@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/presentation/auth_controller.dart';
 import '../../cost_splitting/domain/cost_splitting.dart';
+import '../data/group_firestore_sync.dart';
 import '../data/group_order_repository.dart';
 import '../domain/group_order_models.dart';
 
@@ -8,10 +12,47 @@ final groupOrderRepositoryProvider = Provider<GroupOrderRepository>((ref) {
   return InMemoryGroupOrderRepository();
 });
 
+final groupFirestoreSyncProvider = Provider<GroupFirestoreSync>((ref) {
+  return GroupFirestoreSync();
+});
+
 class GroupOrdersController extends Notifier<List<GroupOrder>> {
   @override
   List<GroupOrder> build() {
+    // Whenever a user logs in, restore their saved groups from Firestore so
+    // groups always stay visible across login sessions and Order History.
+    ref.listen<String?>(authControllerProvider.select((s) => s.user?.uid), (
+      prev,
+      next,
+    ) {
+      if (next != null && next != prev) {
+        unawaited(loadGroupsForUser(next));
+      }
+    });
+
+    final currentUid = ref.read(authControllerProvider).user?.uid;
+    if (currentUid != null) {
+      unawaited(Future.microtask(() => loadGroupsForUser(currentUid)));
+    }
     return ref.read(groupOrderRepositoryProvider).getGroups();
+  }
+
+  Future<void> loadGroupsForUser(String uid) async {
+    final remote = await ref
+        .read(groupFirestoreSyncProvider)
+        .fetchGroupsForUser(uid);
+    if (remote.isEmpty) return;
+
+    final merged = <String, GroupOrder>{};
+    for (final g in state) {
+      merged[g.id] = g;
+    }
+    for (final g in remote) {
+      merged.putIfAbsent(g.id, () => g);
+    }
+    final list = merged.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    state = list;
   }
 
   Future<GroupOrder> createGroup({
@@ -36,7 +77,13 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
           areaLabel: areaLabel,
           participantLimit: participantLimit,
         );
-    state = ref.read(groupOrderRepositoryProvider).getGroups();
+    final merged = <String, GroupOrder>{
+      for (final g in state) g.id: g,
+      created.id: created,
+    };
+    state = merged.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(created));
     return created;
   }
 
@@ -48,7 +95,13 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     final joined = await ref
         .read(groupOrderRepositoryProvider)
         .joinByToken(rawToken: rawToken, uid: uid, displayName: displayName);
-    state = ref.read(groupOrderRepositoryProvider).getGroups();
+    final merged = <String, GroupOrder>{
+      for (final g in state) g.id: g,
+      joined.id: joined,
+    };
+    state = merged.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(joined));
     return joined;
   }
 
@@ -59,7 +112,8 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     final updated = await ref
         .read(groupOrderRepositoryProvider)
         .revokeAndRotateInvite(groupId: groupId, actorUid: actorUid);
-    state = ref.read(groupOrderRepositoryProvider).getGroups();
+    state = state.map((g) => g.id == updated.id ? updated : g).toList();
+    unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(updated));
     return updated;
   }
 
@@ -77,6 +131,7 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     required int combinedSubtotalPaise,
     required Map<String, int> subtotalByOwnerPaise,
   }) {
+    GroupOrder? changed;
     state = state.map((group) {
       if (group.id != groupId) return group;
       final nextStatus = group.status.isEditable
@@ -89,12 +144,17 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
           contributionAmountPaise: subtotalByOwnerPaise[p.uid] ?? 0,
         );
       }).toList();
-      return group.copyWith(
+      final next = group.copyWith(
         combinedSubtotalPaise: combinedSubtotalPaise,
         status: nextStatus,
         participants: updatedParticipants,
       );
+      changed = next;
+      return next;
     }).toList();
+    if (changed != null) {
+      unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(changed!));
+    }
   }
 
   /// Updates the calling participant's Private Cart Mode preference.
@@ -103,28 +163,46 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     required String uid,
     required bool hideProducts,
   }) {
+    GroupOrder? changed;
     state = state.map((group) {
       if (group.id != groupId) return group;
       final updatedParticipants = group.participants.map((p) {
         if (p.uid != uid) return p;
         return p.copyWith(hideProductsFromParticipants: hideProducts);
       }).toList();
-      return group.copyWith(participants: updatedParticipants);
+      final next = group.copyWith(participants: updatedParticipants);
+      changed = next;
+      return next;
     }).toList();
+    if (changed != null) {
+      unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(changed!));
+    }
   }
 
   void lockGroup({required String groupId, required String actorUid}) {
+    GroupOrder? changed;
     state = state.map((group) {
       if (group.id != groupId) return group;
-      return GroupLockService.lock(group: group, actorUid: actorUid);
+      final next = GroupLockService.lock(group: group, actorUid: actorUid);
+      changed = next;
+      return next;
     }).toList();
+    if (changed != null) {
+      unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(changed!));
+    }
   }
 
   void unlockGroup({required String groupId, required String actorUid}) {
+    GroupOrder? changed;
     state = state.map((group) {
       if (group.id != groupId) return group;
-      return GroupLockService.unlock(group: group, actorUid: actorUid);
+      final next = GroupLockService.unlock(group: group, actorUid: actorUid);
+      changed = next;
+      return next;
     }).toList();
+    if (changed != null) {
+      unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(changed!));
+    }
   }
 
   void updateSplitMethod({
@@ -132,13 +210,19 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     required SplitMethod method,
     required int sharedChargesPaise,
   }) {
+    GroupOrder? changed;
     state = state.map((group) {
       if (group.id != groupId) return group;
-      return group.copyWith(
+      final next = group.copyWith(
         splitMethod: method,
         sharedChargesPaise: sharedChargesPaise,
       );
+      changed = next;
+      return next;
     }).toList();
+    if (changed != null) {
+      unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(changed!));
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +31,46 @@ class _AddEditItemScreenState extends ConsumerState<AddEditItemScreen> {
   late final TextEditingController _noteController;
 
   String? _error;
+  String? _linkHint;
+
+  void _onUrlChanged(String value) {
+    final cleanedUrl = CartValidators.extractFirstUrl(value);
+    if (cleanedUrl != null &&
+        cleanedUrl != value.trim() &&
+        CartValidators.validateOptionalUrl(cleanedUrl) == null) {
+      _urlController.value = TextEditingValue(
+        text: cleanedUrl,
+        selection: TextSelection.collapsed(offset: cleanedUrl.length),
+      );
+    }
+
+    final extracted = CartValidators.extractProductNameFromUrl(
+      cleanedUrl ?? value,
+    );
+    if (extracted != null) {
+      if (_nameController.text.trim().isEmpty) {
+        _nameController.text = extracted;
+      }
+      setState(
+        () => _linkHint =
+            'Detected name from link: "$extracted". Live prices cannot be fetched automatically (retailers vary by pincode & have no public API) — please confirm the current price manually.',
+      );
+    } else if (_linkHint != null) {
+      setState(() => _linkHint = null);
+    }
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final raw = data?.text?.trim() ?? '';
+    if (raw.isEmpty) return;
+    final cleaned = CartValidators.extractFirstUrl(raw) ?? raw;
+    _urlController.value = TextEditingValue(
+      text: cleaned,
+      selection: TextSelection.collapsed(offset: cleaned.length),
+    );
+    _onUrlChanged(cleaned);
+  }
 
   @override
   void initState() {
@@ -178,13 +219,48 @@ class _AddEditItemScreenState extends ConsumerState<AddEditItemScreen> {
                   controller: _urlController,
                   keyboardType: TextInputType.url,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
+                  onChanged: _onUrlChanged,
+                  decoration: InputDecoration(
                     labelText: 'Product Link (Optional)',
-                    helperText: 'Manual reference only — HostelCart does not scrape retailer pages.',
-                    prefixIcon: Icon(Icons.link),
+                    helperText: 'Paste a Zepto/Blinkit/Instamart/Flipkart/Amazon link (or share text) to auto-fill the product name. Price must be confirmed manually.',
+                    helperMaxLines: 2,
+                    prefixIcon: const Icon(Icons.link),
+                    suffixIcon: IconButton(
+                      tooltip: 'Paste link',
+                      icon: const Icon(Icons.content_paste_outlined),
+                      onPressed: _pasteFromClipboard,
+                    ),
                   ),
                   validator: CartValidators.validateOptionalUrl,
                 ),
+                if (_linkHint != null) ...[
+                  const SizedBox(height: 8),
+                  Card(
+                    color: colors.surfaceContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.auto_fix_high_outlined,
+                            size: 16,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _linkHint!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _noteController,

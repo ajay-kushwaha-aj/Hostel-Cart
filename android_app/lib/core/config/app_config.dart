@@ -40,7 +40,7 @@ class AppConfig {
         return const AppConfig(
           environment: AppEnvironment.dev,
           appName: 'HostelCart Dev',
-          firebaseProjectId: 'hostelcart-dev',
+          firebaseProjectId: 'hostel-cart-bd70c',
           useEmulators: useEmulators,
         );
     }

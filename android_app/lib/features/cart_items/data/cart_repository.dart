@@ -72,6 +72,80 @@ abstract final class CartValidators {
     }
     return null;
   }
+
+  /// Extracts the first `https://...` URL found in pasted text (for example
+  /// WhatsApp or quick-commerce share messages containing extra prose).
+  static String? extractFirstUrl(String rawText) {
+    final match = RegExp(
+      r'https://[^\s<>"\)\]]+',
+      caseSensitive: false,
+    ).firstMatch(rawText.trim());
+    if (match == null) return null;
+    // Strip common trailing punctuation from pasted prose.
+    return match.group(0)!.replaceAll(RegExp(r'[.,;:!?]+$'), '');
+  }
+
+  /// Extracts a human-readable product name strictly from the URL path slug
+  /// (zero network requests / zero scraping). Also accepts full share messages
+  /// containing an HTTPS retailer URL. Returns `null` if no usable slug exists.
+  ///
+  /// Examples:
+  /// - `https://blinkit.com/prn/amul-taaza-toned-milk/prid/19512` -> `Amul Taaza Toned Milk`
+  /// - `Check this out https://www.zeptonow.com/pn/britannia-brown-bread/pvid/abc?ref=1` -> `Britannia Brown Bread`
+  static String? extractProductNameFromUrl(String rawInput) {
+    final extractedUrl = extractFirstUrl(rawInput);
+    if (extractedUrl == null || validateOptionalUrl(extractedUrl) != null) {
+      return null;
+    }
+    final uri = Uri.tryParse(extractedUrl);
+    if (uri == null) return null;
+
+    const skipSegments = {
+      'prn',
+      'prid',
+      'pn',
+      'pvid',
+      'dp',
+      'p',
+      'itm',
+      'pd',
+      's',
+      'product',
+      'products',
+      'instamart',
+      'item',
+      'items',
+      'gp',
+      'ref',
+      'buy',
+    };
+
+    String? bestSlug;
+    for (final seg in uri.pathSegments) {
+      final clean = Uri.decodeComponent(seg).trim().toLowerCase();
+      if (clean.isEmpty || skipSegments.contains(clean)) continue;
+      // Skip pure numeric/hex/UUID/ASIN-like IDs
+      if (RegExp(r'^[0-9a-f-]{8,}$').hasMatch(clean) ||
+          RegExp(r'^\d+$').hasMatch(clean) ||
+          RegExp(r'^b0[0-9a-z]{8}$').hasMatch(clean)) {
+        continue;
+      }
+      final hasSeparator = clean.contains('-') || clean.contains('_');
+      if (hasSeparator &&
+          (bestSlug == null || clean.length > bestSlug.length)) {
+        bestSlug = clean;
+      }
+    }
+
+    if (bestSlug == null) return null;
+    final words = bestSlug
+        .split(RegExp(r'[-_]+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
+    if (words.length < 2) return null;
+    return words.length > 100 ? words.substring(0, 100).trim() : words;
+  }
 }
 
 class CartTotals {

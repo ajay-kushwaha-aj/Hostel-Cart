@@ -2,12 +2,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/utils/currency_formatter.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../cart_items/domain/cart_item_models.dart';
 import '../../cart_items/presentation/cart_controller.dart';
 import 'group_orders_controller.dart';
+import 'invite_share_card.dart';
 
 class GroupDetailScreen extends ConsumerWidget {
   const GroupDetailScreen({required this.groupId, super.key});
@@ -239,6 +241,83 @@ class GroupDetailScreen extends ConsumerWidget {
                             );
                           },
                           icon: const Icon(Icons.copy_outlined),
+                        ),
+                        Builder(
+                          builder: (buttonContext) {
+                            return IconButton.filledTonal(
+                              tooltip: 'Share invite banner',
+                              onPressed: () async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                final box =
+                                    buttonContext.findRenderObject()
+                                        as RenderBox?;
+                                final origin = box == null
+                                    ? null
+                                    : box.localToGlobal(Offset.zero) & box.size;
+                                final fallbackText =
+                                    InviteShareCard.buildCaption(group);
+
+                                try {
+                                  final result =
+                                      await InviteShareCard.shareGroupInvite(
+                                        group: group,
+                                        sharePositionOrigin: origin,
+                                      );
+                                  if (result.status ==
+                                      ShareResultStatus.unavailable) {
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        content: const Text(
+                                          'Share sheet is unavailable on this device.',
+                                        ),
+                                        action: SnackBarAction(
+                                          label: 'Copy',
+                                          onPressed: () {
+                                            Clipboard.setData(
+                                              ClipboardData(text: fallbackText),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                } on MissingPluginException {
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: const Text(
+                                        'Native share plugin not loaded. Stop & rebuild the app with flutter run.',
+                                      ),
+                                      action: SnackBarAction(
+                                        label: 'Copy',
+                                        onPressed: () {
+                                          Clipboard.setData(
+                                            ClipboardData(text: fallbackText),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  );
+                                } catch (error) {
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Could not open share sheet: $error',
+                                      ),
+                                      action: SnackBarAction(
+                                        label: 'Copy',
+                                        onPressed: () {
+                                          Clipboard.setData(
+                                            ClipboardData(text: fallbackText),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.share_outlined),
+                            );
+                          },
                         ),
                       ],
                     ),

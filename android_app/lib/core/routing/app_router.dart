@@ -12,11 +12,15 @@ import '../../features/group_orders/presentation/group_detail_screen.dart';
 import '../../features/group_orders/presentation/groups_screen.dart';
 import '../../features/group_orders/presentation/join_group_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/invite/presentation/app_invite_screen.dart';
+import '../../features/legal/presentation/legal_document_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/order_history/presentation/my_orders_screen.dart';
 import '../../features/privacy/presentation/privacy_settings_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/profile/presentation/settings_screen.dart';
+import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/support/presentation/raise_complaint_screen.dart';
 import '../../features/support/presentation/support_screen.dart';
 import '../../features/support/presentation/ticket_detail_screen.dart';
@@ -24,15 +28,37 @@ import '../../shared/widgets/app_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-GoRouter createAppRouter() {
+GoRouter createAppRouter({String initialLocation = '/splash'}) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/home',
+    initialLocation: initialLocation,
     routes: [
+      GoRoute(
+        path: '/splash',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: '/onboarding',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const OnboardingScreen(),
+        pageBuilder: (context, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          transitionDuration: const Duration(milliseconds: 520),
+          child: const OnboardingScreen(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+                child: child,
+              ),
+            );
+          },
+        ),
       ),
       GoRoute(
         path: '/login',
@@ -121,20 +147,37 @@ GoRouter createAppRouter() {
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/notifications',
-                builder: (context, state) => const NotificationsScreen(),
-              ),
-            ],
-          ),
         ],
+      ),
+      GoRoute(
+        path: '/invite',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AppInviteScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/profile',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/legal/privacy',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => LegalDocumentScreen.privacyPolicy(),
+      ),
+      GoRoute(
+        path: '/legal/terms',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => LegalDocumentScreen.terms(),
       ),
       GoRoute(
         path: '/support',

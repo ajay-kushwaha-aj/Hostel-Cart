@@ -107,16 +107,28 @@ class AuthController extends Notifier<AuthSessionState> {
 
   String _friendlyError(Object error) {
     final text = error.toString();
-    if (text.contains('network')) {
+    final lower = text.toLowerCase();
+    if (lower.contains('configuration not found') ||
+        lower.contains('configuration-not-found') ||
+        lower.contains('operation-not-allowed')) {
+      return 'Email/Password sign-in is not enabled in Firebase Authentication yet. Enable it in Firebase Console → Authentication → Sign-in method.';
+    }
+    if (lower.contains('network')) {
       return 'Network error. Please check your connection and try again.';
     }
-    if (text.contains('wrong-password') ||
-        text.contains('invalid-credential') ||
-        text.contains('user-not-found')) {
+    if (lower.contains('wrong-password') ||
+        lower.contains('invalid-credential') ||
+        lower.contains('user-not-found')) {
       return 'Invalid email or password.';
     }
-    if (text.contains('email-already-in-use')) {
+    if (lower.contains('email-already-in-use')) {
       return 'An account with this email already exists.';
+    }
+    if (lower.contains('weak-password')) {
+      return 'Please choose a stronger password (at least 8 characters).';
+    }
+    if (lower.contains('too-many-requests')) {
+      return 'Too many attempts. Please wait a moment and try again.';
     }
     return text.replaceFirst('Exception: ', '');
   }
