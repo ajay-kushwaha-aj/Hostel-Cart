@@ -30,10 +30,7 @@ void main() {
       // 3-tab floating pill bottom navigation (Notifications moved to top AppBar)
       expect(find.byType(AppShell), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byType(AppShell),
-          matching: find.text('Home'),
-        ),
+        find.descendant(of: find.byType(AppShell), matching: find.text('Home')),
         findsOneWidget,
       );
       expect(find.byTooltip('Notifications'), findsOneWidget);
