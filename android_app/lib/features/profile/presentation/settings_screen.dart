@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_settings_controller.dart';
-import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../group_orders/domain/group_order_models.dart';
 
@@ -83,14 +81,6 @@ class SettingsScreen extends ConsumerWidget {
           const _SectionHeader('Shopping Defaults'),
           _SettingsCard(
             children: [
-              SwitchListTile(
-                secondary: const Icon(Icons.lock_outline),
-                value: settings.defaultPrivateCartMode,
-                onChanged: controller.setDefaultPrivateCartMode,
-                title: const Text('Private Cart Mode'),
-                subtitle: const Text('Hide items by default'),
-              ),
-              const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                 child: Column(
@@ -220,22 +210,6 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text('Privacy Policy'),
-                subtitle: Text('DPDP Act • v${LegalVersions.privacyVersion}'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/legal/privacy'),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: const Text('Terms & Conditions'),
-                subtitle: Text('Version ${LegalVersions.termsVersion}'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/legal/terms'),
-              ),
-              const Divider(height: 1),
-              ListTile(
                 leading: const Icon(Icons.restart_alt_outlined),
                 title: const Text('Reset Preferences'),
                 subtitle: const Text('Restore default settings'),
@@ -269,18 +243,6 @@ class SettingsScreen extends ConsumerWidget {
                   'Account Deletion Request',
                   'In-app deletion requires re-authentication and removes or anonymizes your personal data via trusted Cloud Functions.\n\nPlease exit or close any active groups before submitting a deletion request.',
                 ),
-              ),
-            ],
-          ),
-
-          // 6. About
-          const _SectionHeader('About'),
-          _SettingsCard(
-            children: [
-              ListTile(
-                leading: Icon(Icons.verified_outlined, color: colors.primary),
-                title: const Text('HostelCart'),
-                subtitle: const Text('Version 1.0.0'),
               ),
             ],
           ),

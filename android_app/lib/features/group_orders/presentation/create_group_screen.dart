@@ -54,6 +54,15 @@ const Map<RetailerPlatform, _RetailerBrandStyle> _retailerBrands = {
     logoAsset: 'assets/images/instamart.png',
     shortLabel: 'Instamart',
   ),
+  RetailerPlatform.bigbasket: _RetailerBrandStyle(
+    primary: Color(0xFF689F38),
+    accent: Color(0xFF84C225),
+    lightBg: Color(0xFFF1F8E9),
+    darkBg: Color(0xFF1E2E14),
+    shortLabel: 'BigBasket',
+    wordmarkPrefix: 'big',
+    wordmarkSuffix: 'basket',
+  ),
   RetailerPlatform.flipkartMinutes: _RetailerBrandStyle(
     primary: Color(0xFF8B1538),
     accent: Color(0xFFE6B800),
@@ -84,7 +93,9 @@ const Map<RetailerPlatform, _RetailerBrandStyle> _retailerBrands = {
 };
 
 class CreateGroupScreen extends ConsumerStatefulWidget {
-  const CreateGroupScreen({super.key});
+  const CreateGroupScreen({this.initialPlatform, super.key});
+
+  final RetailerPlatform? initialPlatform;
 
   @override
   ConsumerState<CreateGroupScreen> createState() => _CreateGroupScreenState();
@@ -95,16 +106,24 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   final _titleController = TextEditingController();
   final _targetController = TextEditingController(text: '199');
   final _areaController = TextEditingController();
+  final _upiController = TextEditingController();
 
-  RetailerPlatform _platform = RetailerPlatform.blinkit;
+  late RetailerPlatform _platform;
   SplitMethod _splitMethod = SplitMethod.proportional;
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _platform = widget.initialPlatform ?? RetailerPlatform.blinkit;
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
     _targetController.dispose();
     _areaController.dispose();
+    _upiController.dispose();
     super.dispose();
   }
 
@@ -125,6 +144,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
             targetAmountPaise: targetRupees * 100,
             splitMethod: _splitMethod,
             areaLabel: _areaController.text,
+            organizerUpiId: _upiController.text,
           );
       if (mounted) {
         context.pushReplacement('/groups/${created.id}');
@@ -367,12 +387,28 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: _areaController,
-                              textInputAction: TextInputAction.done,
+                              textInputAction: TextInputAction.next,
                               decoration: const InputDecoration(
                                 labelText: 'Hostel / Delivery Area (Optional)',
                                 hintText: 'e.g. Block A Gate',
                                 prefixIcon: Icon(Icons.location_on_outlined),
                               ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _upiController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.done,
+                              decoration: const InputDecoration(
+                                labelText: 'Organizer UPI ID (Optional)',
+                                hintText: 'e.g. name@upi or mobile@ybl',
+                                prefixIcon: Icon(
+                                  Icons.account_balance_wallet_outlined,
+                                ),
+                                helperText: 'Participants can pay their share directly via UPI. Never enter UPI PIN or OTP.',
+                                helperMaxLines: 2,
+                              ),
+                              validator: GroupValidators.validateUpiId,
                             ),
                             const SizedBox(height: 16),
                             Text(

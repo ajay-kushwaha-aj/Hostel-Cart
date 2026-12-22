@@ -32,18 +32,25 @@ class SupportScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Support Response Targets',
-                    style: theme.textTheme.labelLarge,
+                  Row(
+                    children: [
+                      Icon(Icons.support_agent_outlined, color: colors.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Need help with HostelCart?',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
-                    'Critical privacy/security tickets are prioritized as soon as operationally possible. Normal issues typically receive a response within 2 business days.',
+                    'Submit a complaint with your details for any app issue, bug, group dispute, or privacy concern. Critical privacy/security reports are prioritized immediately; normal tickets receive a response within 2 business days.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
+                      height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   FilledButton.icon(
                     onPressed: () => context.push('/support/new'),
                     icon: const Icon(Icons.report_problem_outlined),
@@ -74,24 +81,27 @@ class SupportScreen extends ConsumerWidget {
           else
             Card(
               child: Column(
-                children: myTickets.map((ticket) {
-                  return ListTile(
-                    onTap: () => context.push('/support/${ticket.id}'),
-                    leading: Icon(
-                      ticket.priority == TicketPriority.critical
-                          ? Icons.priority_high
-                          : Icons.support_agent_outlined,
-                      color: ticket.priority == TicketPriority.critical
-                          ? colors.error
-                          : colors.primary,
+                children: [
+                  for (var i = 0; i < myTickets.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    ListTile(
+                      onTap: () => context.push('/support/${myTickets[i].id}'),
+                      leading: Icon(
+                        myTickets[i].priority == TicketPriority.critical
+                            ? Icons.priority_high
+                            : Icons.support_agent_outlined,
+                        color: myTickets[i].priority == TicketPriority.critical
+                            ? colors.error
+                            : colors.primary,
+                      ),
+                      title: Text(myTickets[i].subject),
+                      subtitle: Text(
+                        '${myTickets[i].ticketNumber} • ${myTickets[i].category.label} • ${myTickets[i].status.label}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
                     ),
-                    title: Text(ticket.subject),
-                    subtitle: Text(
-                      '${ticket.ticketNumber} • ${ticket.category.label} • ${ticket.status.label}',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                  );
-                }).toList(),
+                  ],
+                ],
               ),
             ),
         ],

@@ -1,12 +1,15 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/about/presentation/about_screen.dart';
+import '../../features/about/presentation/faq_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/cart_items/domain/cart_item_models.dart';
 import '../../features/cart_items/presentation/add_edit_item_screen.dart';
 import '../../features/checkout/presentation/checkout_screen.dart';
 import '../../features/cost_splitting/presentation/charge_split_screen.dart';
+import '../../features/group_orders/domain/group_order_models.dart';
 import '../../features/group_orders/presentation/create_group_screen.dart';
 import '../../features/group_orders/presentation/group_detail_screen.dart';
 import '../../features/group_orders/presentation/groups_screen.dart';
@@ -73,7 +76,15 @@ GoRouter createAppRouter({String initialLocation = '/splash'}) {
       GoRoute(
         path: '/groups/create',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const CreateGroupScreen(),
+        builder: (context, state) {
+          final platformId = state.uri.queryParameters['platform'];
+          final initialPlatform = platformId == null
+              ? null
+              : RetailerPlatform.values
+                    .where((p) => p.id == platformId)
+                    .firstOrNull;
+          return CreateGroupScreen(initialPlatform: initialPlatform);
+        },
       ),
       GoRoute(
         path: '/groups/join',
@@ -168,6 +179,16 @@ GoRouter createAppRouter({String initialLocation = '/splash'}) {
         path: '/settings',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/about',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: '/faq',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const FaqScreen(),
       ),
       GoRoute(
         path: '/legal/privacy',

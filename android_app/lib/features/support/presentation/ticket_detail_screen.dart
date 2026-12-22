@@ -66,6 +66,38 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(ticket.description),
+                        if ((ticket.contactName != null &&
+                                ticket.contactName!.isNotEmpty) ||
+                            (ticket.contactEmail != null &&
+                                ticket.contactEmail!.isNotEmpty) ||
+                            (ticket.contactPhone != null &&
+                                ticket.contactPhone!.isNotEmpty)) ...[
+                          const SizedBox(height: 14),
+                          const Divider(height: 1),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Submitted Contact Details',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          if (ticket.contactName != null)
+                            Text(
+                              'Name: ${ticket.contactName}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          if (ticket.contactEmail != null)
+                            Text(
+                              'Email: ${ticket.contactEmail}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          if (ticket.contactPhone != null)
+                            Text(
+                              'Phone: ${ticket.contactPhone}',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                        ],
                       ],
                     ),
                   ),

@@ -257,17 +257,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ListTile(
                   leading: const Icon(Icons.help_outline),
                   title: const Text('Help & Support'),
-                  subtitle: const Text('FAQs & raise a complaint'),
+                  subtitle: const Text('Submit a complaint & track tickets'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/support'),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.feedback_outlined),
-                  title: const Text('Send Feedback / Report a Bug'),
-                  subtitle: const Text('Help us improve HostelCart'),
+                  leading: const Icon(Icons.info_outline),
+                  title: const Text('About Us'),
+                  subtitle: const Text('Version, policies, FAQs & contact'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/support'),
+                  onTap: () => context.push('/about'),
                 ),
                 const Divider(height: 1),
                 ListTile(

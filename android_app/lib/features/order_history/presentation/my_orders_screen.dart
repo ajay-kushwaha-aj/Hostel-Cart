@@ -147,11 +147,13 @@ class _OrderHistoryCard extends StatelessWidget {
         ),
         title: Text(group.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          '${group.platform.displayName} • ${group.status.label}\nCreated $dateLabel',
+          '${group.platform.displayName} • ${group.status == GroupStatus.completed ? 'Checked Out' : group.status.label}\nCreated $dateLabel',
         ),
         isThreeLine: true,
         trailing: Text(
-          CurrencyFormatter.formatPaise(group.combinedSubtotalPaise),
+          CurrencyFormatter.formatPaise(
+            group.combinedSubtotalPaise + group.sharedChargesPaise,
+          ),
           style: theme.textTheme.titleMedium?.copyWith(
             fontFeatures: const [FontFeature.tabularFigures()],
           ),

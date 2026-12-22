@@ -41,6 +41,7 @@ class CheckoutController extends Notifier<CheckoutState> {
     required String actorUid,
     required ChargeBreakdown actualCharges,
     required String orderReference,
+    SplitMethod? splitMethodOverride,
   }) {
     final existing = state.reconciliationsByGroup[group.id];
     final cleanRef = orderReference.trim();
@@ -53,6 +54,7 @@ class CheckoutController extends Notifier<CheckoutState> {
       actorUid: actorUid,
       actualCharges: actualCharges,
       orderReference: cleanRef,
+      splitMethodOverride: splitMethodOverride,
     );
 
     final paymentMap = <String, PaymentCoordinationRecord>{
@@ -132,6 +134,24 @@ class CheckoutController extends Notifier<CheckoutState> {
 
     state = state.copyWith(
       paymentsByGroup: {...state.paymentsByGroup, groupId: groupPayments},
+    );
+  }
+
+  /// Clears a saved final bill so the organizer can edit and re-save it.
+  void unsaveFinalBill(String groupId) {
+    final nextRecs = Map<String, BillReconciliation>.from(
+      state.reconciliationsByGroup,
+    )..remove(groupId);
+    final nextPayments =
+        Map<String, Map<String, PaymentCoordinationRecord>>.from(
+          state.paymentsByGroup,
+        )..remove(groupId);
+    final nextRefs = Map<String, String>.from(state.confirmedOrderRefsByGroup)
+      ..remove(groupId);
+    state = state.copyWith(
+      reconciliationsByGroup: nextRecs,
+      paymentsByGroup: nextPayments,
+      confirmedOrderRefsByGroup: nextRefs,
     );
   }
 }

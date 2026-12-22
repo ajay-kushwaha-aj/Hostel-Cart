@@ -121,5 +121,73 @@ void main() {
         throwsStateError,
       );
     });
+
+    test(
+      'allows only creator to delete group and invalidates invite',
+      () async {
+        final group = await repo.createGroup(
+          creatorUid: 'u1',
+          creatorName: 'Ajay',
+          title: 'Finished Order',
+          platform: RetailerPlatform.zepto,
+          targetAmountPaise: 19900,
+          splitMethod: SplitMethod.proportional,
+        );
+        final token = group.activeInvite!.token;
+
+        // Non-creator cannot delete
+        expect(
+          () => repo.deleteGroup(groupId: group.id, actorUid: 'u2'),
+          throwsStateError,
+        );
+        expect(repo.getGroups().length, 1);
+
+        // Creator deletes cleanly
+        await repo.deleteGroup(groupId: group.id, actorUid: 'u1');
+        expect(repo.getGroups(), isEmpty);
+        expect(
+          () => repo.joinByToken(
+            rawToken: token,
+            uid: 'u3',
+            displayName: 'Sneha',
+          ),
+          throwsStateError,
+        );
+      },
+    );
+
+    test(
+      'allows only creator to delete group and invalidates invite',
+      () async {
+        final group = await repo.createGroup(
+          creatorUid: 'u1',
+          creatorName: 'Ajay',
+          title: 'Finished Order',
+          platform: RetailerPlatform.zepto,
+          targetAmountPaise: 19900,
+          splitMethod: SplitMethod.proportional,
+        );
+        final token = group.activeInvite!.token;
+
+        // Non-creator cannot delete
+        expect(
+          () => repo.deleteGroup(groupId: group.id, actorUid: 'u2'),
+          throwsStateError,
+        );
+        expect(repo.getGroups().length, 1);
+
+        // Creator deletes cleanly
+        await repo.deleteGroup(groupId: group.id, actorUid: 'u1');
+        expect(repo.getGroups(), isEmpty);
+        expect(
+          () => repo.joinByToken(
+            rawToken: token,
+            uid: 'u3',
+            displayName: 'Sneha',
+          ),
+          throwsStateError,
+        );
+      },
+    );
   });
 }

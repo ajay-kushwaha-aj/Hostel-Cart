@@ -2,7 +2,7 @@ import '../domain/auth_models.dart';
 
 /// Current policy versions recorded upon user acceptance.
 abstract final class LegalVersions {
-  static const String termsVersion = '1.0-draft';
+  static const String termsVersion = '1.0 (Final Draft)';
   static const String privacyVersion = '1.0-draft';
 }
 

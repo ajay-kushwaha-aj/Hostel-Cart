@@ -61,6 +61,9 @@ class SupportTicket {
     required this.subject,
     required this.description,
     this.relatedGroupId,
+    this.contactName,
+    this.contactEmail,
+    this.contactPhone,
     required this.priority,
     this.status = TicketStatus.open,
     this.assignedToUid,
@@ -76,6 +79,9 @@ class SupportTicket {
   final String subject;
   final String description;
   final String? relatedGroupId;
+  final String? contactName;
+  final String? contactEmail;
+  final String? contactPhone;
   final TicketPriority priority;
   final TicketStatus status;
   final String? assignedToUid;
@@ -108,6 +114,9 @@ class SupportTicket {
       subject: subject,
       description: description,
       relatedGroupId: relatedGroupId,
+      contactName: contactName,
+      contactEmail: contactEmail,
+      contactPhone: contactPhone,
       priority: priority ?? this.priority,
       status: status ?? this.status,
       assignedToUid: assignedToUid ?? this.assignedToUid,

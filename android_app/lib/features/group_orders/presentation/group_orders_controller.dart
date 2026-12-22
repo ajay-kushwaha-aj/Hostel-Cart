@@ -52,6 +52,7 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     }
     final list = merged.values.toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    ref.read(groupOrderRepositoryProvider).upsertGroups(remote);
     state = list;
   }
 
@@ -63,6 +64,7 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     required int targetAmountPaise,
     required SplitMethod splitMethod,
     String? areaLabel,
+    String? organizerUpiId,
     int participantLimit = 15,
   }) async {
     final created = await ref
@@ -75,6 +77,7 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
           targetAmountPaise: targetAmountPaise,
           splitMethod: splitMethod,
           areaLabel: areaLabel,
+          organizerUpiId: organizerUpiId,
           participantLimit: participantLimit,
         );
     final merged = <String, GroupOrder>{
@@ -115,6 +118,17 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
     state = state.map((g) => g.id == updated.id ? updated : g).toList();
     unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(updated));
     return updated;
+  }
+
+  Future<void> deleteGroup({
+    required String groupId,
+    required String actorUid,
+  }) async {
+    await ref
+        .read(groupOrderRepositoryProvider)
+        .deleteGroup(groupId: groupId, actorUid: actorUid);
+    state = state.where((g) => g.id != groupId).toList();
+    unawaited(ref.read(groupFirestoreSyncProvider).deleteGroup(groupId));
   }
 
   GroupOrder? findById(String groupId) {
@@ -221,6 +235,28 @@ class GroupOrdersController extends Notifier<List<GroupOrder>> {
       return next;
     }).toList();
     if (changed != null) {
+      unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(changed!));
+    }
+  }
+
+  /// Marks the group as Checked Out (completed) so it locks and moves into
+  /// Order History inside My Orders with the final bill total.
+  void markCheckedOut({
+    required String groupId,
+    required int sharedChargesPaise,
+  }) {
+    GroupOrder? changed;
+    state = state.map((group) {
+      if (group.id != groupId) return group;
+      final next = group.copyWith(
+        status: GroupStatus.completed,
+        sharedChargesPaise: sharedChargesPaise,
+      );
+      changed = next;
+      return next;
+    }).toList();
+    if (changed != null) {
+      ref.read(groupOrderRepositoryProvider).upsertGroups([changed!]);
       unawaited(ref.read(groupFirestoreSyncProvider).saveGroup(changed!));
     }
   }

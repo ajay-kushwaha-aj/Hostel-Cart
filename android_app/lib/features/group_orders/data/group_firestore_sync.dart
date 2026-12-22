@@ -40,6 +40,23 @@ class GroupFirestoreSync {
     }
   }
 
+  Future<void> deleteGroup(String groupId) async {
+    if (!_isAvailable || groupId.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection(_collection)
+          .doc(groupId)
+          .delete()
+          .timeout(_timeout);
+    } on TimeoutException {
+      // Queued locally when offline.
+    } on FirebaseException {
+      // Best-effort delete; keep local UI responsive.
+    } catch (_) {
+      // Ignore unexpected platform errors in non-Firebase test runs.
+    }
+  }
+
   Future<List<GroupOrder>> fetchGroupsForUser(String uid) async {
     if (!_isAvailable || uid.isEmpty) return const [];
     try {

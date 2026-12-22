@@ -30,6 +30,17 @@ abstract final class GroupValidators {
     if (cleaned.length < 6) return 'Enter a valid invite code or token.';
     return null;
   }
+
+  /// Validates an optional UPI VPA (e.g. `name@upi`, `9876543210@ybl`).
+  static String? validateUpiId(String? value) {
+    final cleaned = (value ?? '').trim();
+    if (cleaned.isEmpty) return null;
+    final regex = RegExp(r'^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$');
+    if (!regex.hasMatch(cleaned)) {
+      return 'Enter a valid UPI ID (e.g. name@upi or mobile@ybl).';
+    }
+    return null;
+  }
 }
 
 abstract final class InviteTokenHelper {
@@ -54,6 +65,8 @@ abstract final class InviteTokenHelper {
 abstract class GroupOrderRepository {
   List<GroupOrder> getGroups();
 
+  void upsertGroups(List<GroupOrder> groups);
+
   Future<GroupOrder> createGroup({
     required String creatorUid,
     required String creatorName,
@@ -62,6 +75,7 @@ abstract class GroupOrderRepository {
     required int targetAmountPaise,
     required SplitMethod splitMethod,
     String? areaLabel,
+    String? organizerUpiId,
     int participantLimit = 15,
     Duration expiryDuration = const Duration(hours: 2),
   });
@@ -76,6 +90,8 @@ abstract class GroupOrderRepository {
     required String groupId,
     required String actorUid,
   });
+
+  Future<void> deleteGroup({required String groupId, required String actorUid});
 }
 
 /// Local in-memory repository for Phase 4 dev & automated tests.
@@ -83,10 +99,26 @@ abstract class GroupOrderRepository {
 class InMemoryGroupOrderRepository implements GroupOrderRepository {
   final List<GroupOrder> _groups = [];
   final Map<String, GroupInvite> _invitesByHash = {};
-  int _seq = 1;
 
   @override
   List<GroupOrder> getGroups() => List.unmodifiable(_groups);
+
+  @override
+  void upsertGroups(List<GroupOrder> groups) {
+    for (final group in groups) {
+      final index = _groups.indexWhere((g) => g.id == group.id);
+      if (index >= 0) {
+        _groups[index] = group;
+      } else {
+        _groups.add(group);
+      }
+      final invite = group.activeInvite;
+      if (invite != null) {
+        _invitesByHash.putIfAbsent(invite.tokenHash, () => invite);
+      }
+    }
+    _groups.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
 
   @override
   Future<GroupOrder> createGroup({
@@ -97,6 +129,7 @@ class InMemoryGroupOrderRepository implements GroupOrderRepository {
     required int targetAmountPaise,
     required SplitMethod splitMethod,
     String? areaLabel,
+    String? organizerUpiId,
     int participantLimit = 15,
     Duration expiryDuration = const Duration(hours: 2),
   }) async {
@@ -108,7 +141,9 @@ class InMemoryGroupOrderRepository implements GroupOrderRepository {
     }
 
     final now = DateTime.now().toUtc();
-    final groupId = 'grp_${_seq++}';
+    final uniqueSuffix = InviteTokenHelper.generateToken(length: 6)
+        .toLowerCase();
+    final groupId = 'grp_${now.microsecondsSinceEpoch}_$uniqueSuffix';
     final token = InviteTokenHelper.generateToken();
     final invite = GroupInvite(
       token: token,
@@ -126,6 +161,9 @@ class InMemoryGroupOrderRepository implements GroupOrderRepository {
       targetAmountPaise: targetAmountPaise,
       splitMethod: splitMethod,
       areaLabel: (areaLabel?.trim().isEmpty ?? true) ? null : areaLabel!.trim(),
+      organizerUpiId: (organizerUpiId?.trim().isEmpty ?? true)
+          ? null
+          : organizerUpiId!.trim(),
       participantLimit: participantLimit,
       participants: [
         GroupParticipant(
@@ -230,5 +268,22 @@ class InMemoryGroupOrderRepository implements GroupOrderRepository {
     final updated = group.copyWith(activeInvite: newInvite);
     _groups[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<void> deleteGroup({
+    required String groupId,
+    required String actorUid,
+  }) async {
+    final index = _groups.indexWhere((g) => g.id == groupId);
+    if (index < 0) return;
+
+    final group = _groups[index];
+    if (group.creatorUid != actorUid) {
+      throw StateError('Only the group creator can delete this group.');
+    }
+
+    _groups.removeAt(index);
+    _invitesByHash.removeWhere((_, invite) => invite.groupId == groupId);
   }
 }

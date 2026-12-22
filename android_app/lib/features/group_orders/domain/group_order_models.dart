@@ -2,6 +2,7 @@ enum RetailerPlatform {
   zepto('zepto', 'Zepto', 19900),
   blinkit('blinkit', 'Blinkit', 19900),
   instamart('instamart', 'Swiggy Instamart', 19900),
+  bigbasket('bigbasket', 'BigBasket', 19900),
   flipkartMinutes('flipkart_minutes', 'Flipkart Minutes', 19900),
   amazonNow('amazon_now', 'Amazon Now', 19900),
   other('other', 'Other', 19900);
@@ -163,6 +164,7 @@ class GroupOrder {
     this.status = GroupStatus.open,
     this.splitMethod = SplitMethod.proportional,
     this.areaLabel,
+    this.organizerUpiId,
     this.checkoutCoordinatorUid,
     this.participantLimit = 15,
     this.participants = const [],
@@ -181,6 +183,7 @@ class GroupOrder {
   final GroupStatus status;
   final SplitMethod splitMethod;
   final String? areaLabel;
+  final String? organizerUpiId;
   final String? checkoutCoordinatorUid;
   final int participantLimit;
   final List<GroupParticipant> participants;
@@ -225,6 +228,7 @@ class GroupOrder {
       status: status ?? this.status,
       splitMethod: splitMethod ?? this.splitMethod,
       areaLabel: areaLabel,
+      organizerUpiId: organizerUpiId,
       checkoutCoordinatorUid:
           checkoutCoordinatorUid ?? this.checkoutCoordinatorUid,
       participantLimit: participantLimit,
@@ -247,6 +251,7 @@ class GroupOrder {
     'status': status.wireValue,
     'splitMethod': splitMethod.wireValue,
     'areaLabel': areaLabel,
+    'organizerUpiId': organizerUpiId,
     'checkoutCoordinatorUid': checkoutCoordinatorUid,
     'participantLimit': participantLimit,
     'participants': participants.map((p) => p.toMap()).toList(),
@@ -294,6 +299,7 @@ class GroupOrder {
       status: status,
       splitMethod: splitMethod,
       areaLabel: map['areaLabel'] as String?,
+      organizerUpiId: map['organizerUpiId'] as String?,
       checkoutCoordinatorUid: map['checkoutCoordinatorUid'] as String?,
       participantLimit: (map['participantLimit'] as num?)?.toInt() ?? 15,
       participants: participants,

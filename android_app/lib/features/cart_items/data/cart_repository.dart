@@ -13,6 +13,8 @@ abstract final class CartValidators {
     'swiggy.com',
     'www.swiggy.com',
     'instamart.swiggy.com',
+    'bigbasket.com',
+    'www.bigbasket.com',
     'flipkart.com',
     'www.flipkart.com',
     'amazon.in',

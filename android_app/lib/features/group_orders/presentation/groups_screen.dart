@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/currency_formatter.dart';
 import '../../../shared/widgets/top_bar_actions.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../domain/group_order_models.dart';
 import 'group_orders_controller.dart';
 
 class GroupsScreen extends ConsumerWidget {
@@ -14,6 +16,8 @@ class GroupsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final groups = ref.watch(groupOrdersProvider);
+    final currentUid =
+        ref.watch(authControllerProvider).user?.uid ?? 'local_dev_user';
 
     return Scaffold(
       appBar: AppBar(
@@ -114,13 +118,38 @@ class GroupsScreen extends ConsumerWidget {
                         subtitle: Text(
                           '${group.platform.displayName} • ${group.participants.length} members • ${group.status.label}',
                         ),
-                        trailing: Text(
-                          CurrencyFormatter.formatPaise(
-                            group.targetAmountPaise,
-                          ),
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              CurrencyFormatter.formatPaise(
+                                group.targetAmountPaise,
+                              ),
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            if (group.creatorUid == currentUid) ...[
+                              const SizedBox(width: 4),
+                              IconButton(
+                                tooltip: 'Delete group',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _confirmDeleteGroup(
+                                  context,
+                                  ref,
+                                  group,
+                                  currentUid,
+                                ),
+                                icon: Icon(
+                                  Icons.delete_outline,
+                                  size: 20,
+                                  color: colors.error,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
@@ -129,5 +158,45 @@ class GroupsScreen extends ConsumerWidget {
               ],
             ),
     );
+  }
+
+  Future<void> _confirmDeleteGroup(
+    BuildContext context,
+    WidgetRef ref,
+    GroupOrder group,
+    String actorUid,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Group'),
+        content: Text(
+          'Delete "${group.title}" permanently? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref
+          .read(groupOrdersProvider.notifier)
+          .deleteGroup(groupId: group.id, actorUid: actorUid);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Deleted "${group.title}".')));
+      }
+    }
   }
 }

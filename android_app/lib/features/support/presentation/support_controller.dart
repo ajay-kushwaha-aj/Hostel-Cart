@@ -48,12 +48,19 @@ class SupportController extends Notifier<List<SupportTicket>> {
     required String subject,
     required String description,
     String? relatedGroupId,
+    String? contactName,
+    String? contactEmail,
+    String? contactPhone,
   }) {
     final cleanSubject = subject.trim();
     final cleanDescription = description.trim();
     if (cleanSubject.isEmpty || cleanDescription.isEmpty) {
       throw ArgumentError('Subject and description are required.');
     }
+
+    final cleanName = contactName?.trim();
+    final cleanEmail = contactEmail?.trim();
+    final cleanPhone = contactPhone?.trim();
 
     final now = DateTime.now().toUtc();
     final seq = _ticketSeq++;
@@ -72,6 +79,9 @@ class SupportController extends Notifier<List<SupportTicket>> {
       relatedGroupId: (relatedGroupId?.trim().isEmpty ?? true)
           ? null
           : relatedGroupId!.trim(),
+      contactName: (cleanName?.isEmpty ?? true) ? null : cleanName,
+      contactEmail: (cleanEmail?.isEmpty ?? true) ? null : cleanEmail,
+      contactPhone: (cleanPhone?.isEmpty ?? true) ? null : cleanPhone,
       priority: priority,
       createdAt: now,
       updatedAt: now,

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/app_metadata.dart';
+
 class LegalDocumentSection {
   const LegalDocumentSection({required this.heading, required this.body});
 
@@ -11,18 +13,34 @@ class LegalDocumentScreen extends StatelessWidget {
   const LegalDocumentScreen({
     required this.title,
     required this.version,
+    required this.statusLabel,
+    required this.draftDate,
+    required this.lastUpdated,
+    required this.effectiveDate,
+    required this.disclaimer,
     required this.sections,
     super.key,
   });
 
   final String title;
   final String version;
+  final String statusLabel;
+  final String draftDate;
+  final String lastUpdated;
+  final String effectiveDate;
+  final String disclaimer;
   final List<LegalDocumentSection> sections;
 
   factory LegalDocumentScreen.privacyPolicy() {
     return const LegalDocumentScreen(
       title: 'Privacy Policy (DPDP Act)',
       version: '1.0-draft',
+      statusLabel: 'Draft',
+      draftDate: '22 December 2026',
+      lastUpdated: '22 December 2026',
+      effectiveDate: 'Upon Public Launch',
+      disclaimer:
+          'Draft awaiting India-qualified legal review prior to public launch.',
       sections: [
         LegalDocumentSection(
           heading: '1. Scope & Role',
@@ -34,15 +52,15 @@ class LegalDocumentScreen extends StatelessWidget {
         ),
         LegalDocumentSection(
           heading: '3. Purpose & Consent (DPDP Act)',
-          body: 'Data is processed based on your free, informed, specific consent for account sign-in, group coordination, exact integer-paise splits, Private Cart Mode enforcement, privacy-safe notifications, support/grievance handling, and app security.',
+          body: 'Data is processed based on your free, informed, specific consent for account sign-in, group coordination, exact integer-paise splits, privacy-safe notifications, support/grievance handling, and app security.',
         ),
         LegalDocumentSection(
-          heading: '4. Private Cart Mode & Limitations',
-          body: 'When Private Cart Mode is ON, peers and the group creator see only your aggregate contribution — never product names, quantities, item count, links, or notes. Product details are never placed in notifications, public invite pages, or analytics. When an order is placed manually in a third-party retailer app, that retailer and delivery partner may see the ordered items.',
+          heading: '4. Group Item Visibility & Checkout Manifest',
+          body: 'When you add items to a shared group order, approved product names, quantities, notes, and your display name are visible to active members and the group organizer inside the group and the Checkout Manifest so the organizer can place the external order accurately. Product details are not placed in public invite links, push notifications, or optional diagnostics.',
         ),
         LegalDocumentSection(
-          heading: '5. Checkout Coordinator Consent',
-          body: 'A Checkout Coordinator can access hidden items only after you grant explicit, order-specific consent for that exact group in a checkout state. You may withdraw consent before checkout proceeds.',
+          heading: '5. External Retailer Checkout',
+          body: 'When a group target is reached, HostelCart prepares a checkout manifest of approved products and quantities. If an official authorized integration is available, it may populate the retailer cart; otherwise the organizer opens the retailer app and adds items manually, verifying actual prices, availability, delivery address, and final bill before paying.',
         ),
         LegalDocumentSection(
           heading: '6. Service Providers & Sharing',
@@ -50,11 +68,12 @@ class LegalDocumentScreen extends StatelessWidget {
         ),
         LegalDocumentSection(
           heading: '7. Retention & Account Deletion',
-          body: 'Expired invite tokens and old notifications are purged on short schedules. You may request account deletion inside Profile → Account Deletion Request or via the public website (/delete-account). Profile data is deleted or anonymized subject to legal retention obligations.',
+          body: 'Expired invite tokens and old notifications are purged on short schedules. You may request account deletion inside Profile → Settings → Account Deletion Request or via the public website (/delete-account). Profile data is deleted or anonymized subject to legal retention obligations.',
         ),
         LegalDocumentSection(
           heading: '8. Your Rights & Grievance Redressal',
-          body: 'Under the DPDP Act 2023 you have rights to access, correction, erasure, consent withdrawal, grievance redressal, and nomination. Contact privacy@YOURDOMAIN or Grievance Officer at grievance@YOURDOMAIN. (Draft — requires India-qualified legal review prior to public launch.)',
+          body:
+              'Under the DPDP Act 2023 you have rights to access, correction, erasure, consent withdrawal, grievance redressal, and nomination. Contact: ${AppMetadata.contactEmail} · Website: ${AppMetadata.portfolioDisplay}. (Draft — requires India-qualified legal review prior to public launch.)',
         ),
       ],
     );
@@ -63,39 +82,61 @@ class LegalDocumentScreen extends StatelessWidget {
   factory LegalDocumentScreen.terms() {
     return const LegalDocumentScreen(
       title: 'Terms & Conditions',
-      version: '1.0-draft',
+      version: '1.0',
+      statusLabel: 'Final Draft',
+      draftDate: '22 December 2026',
+      lastUpdated: '22 December 2026',
+      effectiveDate: 'Upon Public Launch',
+      disclaimer: 'Final Draft prepared on 22 December 2026. Subject to final review by India-qualified legal counsel before public launch.',
       sections: [
         LegalDocumentSection(
-          heading: '1. Nature of Service',
-          body: 'HostelCart is a coordination utility for hostel residents, students, and local communities. It does not sell products, place automatic retailer orders, guarantee stock/pricing, hold user funds, or represent Zepto, Blinkit, Swiggy Instamart, Flipkart Minutes, or Amazon.',
+          heading: '1. Acceptance of Terms & Eligibility',
+          body: 'By creating an account, accessing, or using the HostelCart application ("HostelCart", "we", "our"), you agree to be bound by these Terms & Conditions ("Terms"). If you do not agree with any part of these Terms, please discontinue use of the app. You must be legally eligible under applicable Indian law to enter into a binding agreement or use the app with appropriate consent.',
         ),
         LegalDocumentSection(
-          heading: '2. Account & Community Labels',
-          body: 'Keep your credentials secure. Community/hostel names are user-entered labels unless explicitly verified by an admin. Never enter OTPs, passwords, UPI PINs, or bank details inside notes or support tickets.',
+          heading: '2. Nature of Service & Third-Party Retailers',
+          body: 'HostelCart is a collaborative group-shopping coordination utility built for hostel residents, students, and local communities. HostelCart does not sell products, operate warehouses, place automatic orders, guarantee stock or delivery timelines, hold user funds, or act as an agent of Zepto, Blinkit, Swiggy Instamart, Flipkart Minutes, Amazon, or any other third-party retailer.',
         ),
         LegalDocumentSection(
-          heading: '3. Group Orders & User-Entered Prices',
-          body: 'Participants are responsible for the accuracy of item names, quantities, and unit prices. Calculations use exact integer paise based on entered values and do not verify live retailer pricing.',
+          heading: '3. Account Security & Community Labels',
+          body: 'You are responsible for maintaining the confidentiality of your account credentials and for all activity performed under your account. Hostel, PG, or community names displayed inside the app are user-entered labels unless explicitly verified. Never share OTPs, passwords, UPI PINs, card numbers, or bank credentials in item notes, group chats, or support tickets.',
         ),
         LegalDocumentSection(
-          heading: '4. Planning Target vs. Retailer Checkout',
-          body: 'The minimum Target is a user-configured planning target, not a retailer guarantee. Final minimum order value, fees, taxes, discounts, and availability are determined solely by the third-party retailer app.',
+          heading: '4. Group Orders & User-Entered Prices',
+          body: 'Participants are solely responsible for the accuracy of the item names, quantities, notes, and unit prices they enter into a group order. HostelCart does not scrape, query unofficial APIs, or verify live pricing or product availability from third-party retailer platforms.',
         ),
         LegalDocumentSection(
-          heading: '5. Peer-to-Peer Payments',
-          body: 'No wallet or escrow exists in MVP. Payment statuses (Self-Reported / Acknowledged) track coordination only. Settlements happen directly between participants outside HostelCart.',
+          heading: '5. Planning Target vs. Final Retailer Checkout',
+          body: 'Any Minimum Order Target shown in a group is a user-configured planning goal intended to help members coordinate orders (for example, to reach a free-delivery threshold). It is not a guarantee from any retailer. Actual minimum order values, delivery fees, handling charges, taxes, discounts, and item availability are determined solely by the third-party retailer app at checkout.',
         ),
         LegalDocumentSection(
-          heading: '6. Private Cart Mode & Fair Conduct',
-          body: 'Users must respect Private Cart Mode and never attempt to bypass permissions, scrape invite tokens, harass participants, or submit fake payment claims.',
+          heading: '6. Cost Splitting & Integer-Paise Calculations',
+          body: 'HostelCart performs currency calculations using whole-number integer paise to avoid floating-point rounding drift. Split results (Equal, Proportional, or Custom) are generated strictly from user-entered values and bill charges provided by the Checkout Coordinator. Participants should review the final breakdown before settling.',
         ),
         LegalDocumentSection(
-          heading: '7. Cancellations, Refunds & Third-Party Trademarks',
-          body: 'Retailer cancellation and refund policies govern orders placed on retailer platforms. All retailer names and logos belong to their respective owners and are used descriptively.',
+          heading: '7. Peer-to-Peer Payments (No Wallet or Escrow)',
+          body: 'HostelCart does not operate a digital wallet, escrow service, or built-in payment gateway. Status labels such as "Self-Reported" or "Acknowledged" exist strictly for coordination and record-keeping. All monetary settlements occur directly between participants outside HostelCart (for example, via UPI or cash). HostelCart is not liable for payment disputes between members.',
         ),
         LegalDocumentSection(
-          heading: '8. Suspension, Liability & Contact',
-          body: 'Accounts violating these terms may be suspended with an audited reason. Service is provided "as is". Final limitation of liability and governing law clauses require India-qualified legal counsel review prior to launch. Support: support@YOURDOMAIN · Grievance: grievance@YOURDOMAIN.',
+          heading: '8. Shared Checkout Manifest & External Ordering',
+          body: 'Approved products, quantities, and notes added to a group are compiled into a Checkout Manifest visible to the group organizer and active participants so external checkout can be completed accurately. If an official authorized retailer integration is unavailable, the organizer adds items manually in the retailer app and confirms actual prices, availability, delivery address, and final payment directly.',
+        ),
+        LegalDocumentSection(
+          heading: '9. Acceptable Use & Fair Conduct',
+          body: 'You agree not to misuse HostelCart, attempt to bypass security rules, scrape or abuse invite links, impersonate others, harass participants, upload harmful content, or submit false payment claims or fraudulent support tickets.',
+        ),
+        LegalDocumentSection(
+          heading: '10. Cancellations, Refunds & Trademarks',
+          body: 'Cancellations, replacements, and refunds for delivered orders are governed exclusively by the respective third-party retailer\'s policies. All third-party retailer names, logos, and trademarks remain the property of their respective owners and are referenced solely for descriptive identification.',
+        ),
+        LegalDocumentSection(
+          heading: '11. Suspension, Disclaimers & Limitation of Liability',
+          body: 'Accounts that violate these Terms may be suspended or restricted with an audited reason. HostelCart is provided on an "as is" and "as available" basis without warranties of uninterrupted service, pricing accuracy, or third-party fulfillment. To the maximum extent permitted by applicable law, HostelCart and its developer shall not be liable for indirect, incidental, or consequential damages arising from group disputes or third-party retailer orders.',
+        ),
+        LegalDocumentSection(
+          heading: '12. Governing Law, Updates & Contact',
+          body:
+              'These Terms shall be governed by and construed in accordance with the laws of India, subject to final legal review prior to public launch. We may update these Terms from time to time and revise the Last Updated date above; continued use of HostelCart after an update constitutes acceptance of the revised Terms.\n\nSupport & Legal Contact: ${AppMetadata.contactEmail}\nDeveloper Portfolio: ${AppMetadata.portfolioDisplay}',
         ),
       ],
     );
@@ -109,29 +150,55 @@ class LegalDocumentScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           Card(
             color: colors.surfaceContainer,
             child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, size: 18, color: colors.secondary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Version $version • Draft awaiting India-qualified legal review before public launch.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.verified_outlined,
+                        size: 18,
+                        color: colors.primary,
                       ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Version $version • $statusLabel',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _MetadataRow(label: 'Draft Date', value: draftDate),
+                  const SizedBox(height: 4),
+                  _MetadataRow(label: 'Last Updated', value: lastUpdated),
+                  const SizedBox(height: 4),
+                  _MetadataRow(label: 'Effective Date', value: effectiveDate),
+                  const SizedBox(height: 10),
+                  const Divider(height: 1),
+                  const SizedBox(height: 10),
+                  Text(
+                    disclaimer,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.4,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           ...sections.map(
             (section) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -141,7 +208,12 @@ class LegalDocumentScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(section.heading, style: theme.textTheme.titleMedium),
+                      Text(
+                        section.heading,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       const SizedBox(height: 6),
                       Text(
                         section.body,
@@ -158,6 +230,41 @@ class LegalDocumentScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MetadataRow extends StatelessWidget {
+  const _MetadataRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Row(
+      children: [
+        SizedBox(
+          width: 112,
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

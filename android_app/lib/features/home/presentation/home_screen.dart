@@ -7,6 +7,7 @@ import '../../../shared/widgets/brand_logo.dart';
 import '../../../shared/widgets/top_bar_actions.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/widgets/interactive_3d_hero.dart';
+import '../../group_orders/domain/group_order_models.dart';
 import '../../group_orders/presentation/group_orders_controller.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -168,7 +169,9 @@ class HomeScreen extends ConsumerWidget {
                     imageAsset: 'assets/images/zepto.jpg',
                     logoBg: const Color(0xFF3C006B),
                     accent: const Color(0xFF4B0082),
-                    onTap: () => context.push('/groups/create'),
+                    onTap: () => context.push(
+                      '/groups/create?platform=${RetailerPlatform.zepto.id}',
+                    ),
                   ),
                   _PlatformTile(
                     label: 'Blinkit',
@@ -177,14 +180,41 @@ class HomeScreen extends ConsumerWidget {
                     accent: const Color(0xFFF8CB46),
                     imagePadding: 0,
                     imageFit: BoxFit.cover,
-                    onTap: () => context.push('/groups/create'),
+                    onTap: () => context.push(
+                      '/groups/create?platform=${RetailerPlatform.blinkit.id}',
+                    ),
                   ),
                   _PlatformTile(
                     label: 'Instamart',
                     imageAsset: 'assets/images/instamart.png',
                     logoBg: Colors.white,
                     accent: const Color(0xFFFC8019),
-                    onTap: () => context.push('/groups/create'),
+                    onTap: () => context.push(
+                      '/groups/create?platform=${RetailerPlatform.instamart.id}',
+                    ),
+                  ),
+                  _PlatformTile(
+                    label: 'BigBasket',
+                    logoBg: const Color(0xFF689F38),
+                    accent: const Color(0xFF84C225),
+                    customBadge: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'bb',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.8,
+                            height: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                    onTap: () => context.push(
+                      '/groups/create?platform=${RetailerPlatform.bigbasket.id}',
+                    ),
                   ),
                   _PlatformTile(
                     label: 'Flipkart Min.',
@@ -211,7 +241,9 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    onTap: () => context.push('/groups/create'),
+                    onTap: () => context.push(
+                      '/groups/create?platform=${RetailerPlatform.flipkartMinutes.id}',
+                    ),
                   ),
                   _PlatformTile(
                     label: 'Amazon Now',
@@ -245,7 +277,9 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    onTap: () => context.push('/groups/create'),
+                    onTap: () => context.push(
+                      '/groups/create?platform=${RetailerPlatform.amazonNow.id}',
+                    ),
                   ),
                 ],
               ),
@@ -386,11 +420,11 @@ class HomeScreen extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _FeatureMiniCard(
-                    icon: Icons.lock_outline,
+                    icon: Icons.checklist_rounded,
                     accent: const Color(0xFF2E6FF2),
-                    title: 'Private Cart',
-                    subtitle: 'Items stay hidden',
-                    onTap: () => context.push('/settings'),
+                    title: 'Checkout List',
+                    subtitle: 'Shared group manifest',
+                    onTap: () => context.push('/groups'),
                   ),
                 ),
                 const SizedBox(width: 10),
