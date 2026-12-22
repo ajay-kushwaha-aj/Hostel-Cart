@@ -33,7 +33,8 @@ abstract final class FirebaseBootstrap {
         options: DefaultFirebaseOptions.currentPlatform,
       );
 
-      if (config.useEmulators) {
+      final useEmulators = config.useEmulators && !kReleaseMode;
+      if (useEmulators) {
         await FirebaseAuth.instance.useAuthEmulator(_emulatorHost, 9099);
         FirebaseFirestore.instance.useFirestoreEmulator(_emulatorHost, 8080);
       }
@@ -52,7 +53,7 @@ abstract final class FirebaseBootstrap {
 
       return FirebaseBootstrapResult(
         initialized: true,
-        usingEmulators: config.useEmulators,
+        usingEmulators: useEmulators,
       );
     } catch (error) {
       debugPrint('Firebase initialization skipped or failed: $error');

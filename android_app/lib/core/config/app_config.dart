@@ -17,7 +17,7 @@ class AppConfig {
     const rawEnv = String.fromEnvironment('APP_ENV', defaultValue: 'dev');
     const useEmulators = bool.fromEnvironment(
       'USE_EMULATORS',
-      defaultValue: true,
+      defaultValue: false,
     );
 
     switch (rawEnv.toLowerCase()) {
